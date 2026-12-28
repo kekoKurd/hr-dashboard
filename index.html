@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>داشبورد منابع انسانی</title>
+<meta name="claude:search" content="Persian HR team dashboard that reads employee and payroll Excel files in the browser. Navy header and filter sidebar, white cards with headcount figures, simple charts and a searchable employee list.">
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;700;900&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+:root{box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0);--bg:#eef1f5;--card:#fff;--ink:#4a5058;--navy:#1f4e79;--blue:#1fb6ea;--red:#f9605f;--green:#8cc751;--gold:#fdc31c;color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#101720;--card:#1b2533;--ink:#dce4ee;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#101720;--card:#1b2533;--ink:#dce4ee;color-scheme:dark}
+*{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Vazirmatn,Tahoma,sans-serif}
+.wrap{display:grid;grid-template-columns:230px minmax(0,1fr);gap:10px;padding:10px;max-width:1600px;margin:auto}
+nav{background:var(--card);border-radius:14px;padding:14px;align-self:start;position:sticky;top:10px;max-height:calc(100vh - 20px);overflow:auto;box-shadow:0 2px 7px #0002}
+nav b.logo{display:block;font-size:1.15rem;margin-bottom:12px}nav input{width:100%;margin-bottom:10px;border-radius:8px}
+nav summary{cursor:pointer;padding:7px 4px;font-weight:700}nav details div{border-right:1px solid #8886;margin-right:10px;padding-right:8px}
+nav a{display:block;padding:7px 8px;color:inherit;text-decoration:none;border-radius:6px;border-right:3px solid transparent}nav a.on{border-right-color:var(--navy);font-weight:900;background:#8882}nav a[hidden]{display:none}nav span{display:block;padding:7px 8px;opacity:.5;font-size:.9rem}
+header{background:var(--navy);color:#fff;border-radius:14px}
+section{display:grid;gap:10px;min-width:0}section[hidden]{display:none}
+.money .bar{grid-template-columns:140px minmax(0,1fr) 120px}tr[data-c]{cursor:pointer}tr[data-c]:hover{background:#1fb6ea22}
+h1{margin:0;flex:1;font-size:clamp(1.2rem,3vw,2.2rem);font-weight:900}
+button,.btn,input,select{font:inherit;border:1px solid #9bb4cc;background:transparent;color:inherit;padding:6px 12px;cursor:pointer}
+input[type=search],input[type=number],select{background:var(--card);color:var(--ink);cursor:auto}
+.btn.main{background:var(--blue);border-color:var(--blue);color:#06273b;font-weight:700}
+:focus-visible{outline:3px solid var(--gold)}
+main{display:grid;gap:10px;align-content:start}
+.card{background:var(--card);padding:12px 14px;box-shadow:0 2px 7px #0003;min-width:0}
+h2{margin:0 0 10px;text-align:center;font-size:1.15rem}
+.kpis{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.kpi{text-align:center;font-weight:700;border-bottom:5px solid var(--c)}.kpi b{display:block;font-size:2.1rem;font-weight:900}
+.grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))}
+.donut{width:170px;aspect-ratio:1;border-radius:50%;margin:8px auto;background:conic-gradient(var(--red) 0 var(--p),var(--blue) 0);mask:radial-gradient(circle,#0000 52%,#000 53%)}
+.legend{display:flex;justify-content:center;gap:20px;font-weight:700}
+.bar{display:grid;grid-template-columns:110px minmax(0,1fr) 40px;gap:8px;align-items:center;margin:7px 0;font-size:.85rem}
+.bar i{display:block;height:20px;background:var(--c);min-width:2px}
+.funnel i{margin:auto}
+.scroll{overflow:auto;max-height:460px}
+table{width:100%;border-collapse:collapse;white-space:nowrap;font-size:.9rem}
+th{position:sticky;top:0;background:var(--navy);color:#fff}th,td{padding:7px 10px;text-align:right;border-bottom:1px solid #8884}
+.tl{overflow:auto;max-height:560px;background:var(--card)}
+.tl table{width:auto;border-collapse:separate;border-spacing:3px}
+.tl th,.tl td{border:1px solid #8883;border-radius:5px;padding:0;min-width:36px;height:40px;text-align:center}
+.tl th{background:var(--card);color:var(--ink);top:0;z-index:2;font-size:.8rem}.tl th button{border:0;padding:2px 6px;line-height:1.3}
+.tl .nm{position:sticky;right:0;background:var(--card);min-width:180px;max-width:220px;text-align:right;padding:2px 8px;overflow:hidden;text-overflow:ellipsis;z-index:1;font-weight:700}.tl th.nm{z-index:3}
+.nm small{display:block;font-weight:400;opacity:.7}.av{float:right;width:30px;height:30px;border-radius:50%;background:var(--navy);color:#fff;display:grid;place-items:center;margin-left:8px;font-size:.75rem}
+.tl .off{background-image:repeating-linear-gradient(45deg,#8883 0 2px,transparent 2px 7px)}.tl th.off{color:var(--red)}
+.tl .now{border-inline:2px solid #d9482b}.tl th.now button{background:#d9482b;color:#fff;border-radius:50%}
+.tl .bd{background:#a070e030;border:1.5px solid #a070e0;font-size:1.1rem}
+.cbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center;margin-bottom:10px}.cbar h2{margin:0;min-width:9em}
+@media(max-width:800px){.wrap{grid-template-columns:minmax(0,1fr)}nav{position:static;max-height:none}.tl .nm{min-width:130px;max-width:130px}.av{display:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav aria-label="منوی اصلی"><div style="text-align:center;margin-bottom:10px"><img id="blogo" alt="لوگوی شرکت" hidden style="max-width:90px;max-height:90px"><b class="logo" id="bco"></b></div><input id="ms" type="search" placeholder="جستجو در منو" aria-label="جستجو در منو">
+<a href="#dash">داشبورد</a>
+<details open><summary>کارکنان</summary><div><a href="#employees">لیست کارکنان</a><a href="#calendar">تقویم تولد</a></div></details>
+<details open><summary>استخدام و ترک کار</summary><div><a href="#hires">استخدام‌ها</a><a href="#leavers">ترک کار</a><a href="#mismatch">مغایرت با حقوق</a></div></details>
+<details open><summary>مالی</summary><div><a href="#payroll">حقوق ماهانه</a><a href="#compare">مقایسه‌ی ماه‌ها</a><a href="#yearly">مقایسه‌ی سالانه</a><a href="#laws">مزد قانونی وزارت کار</a></div></details>
+<details open><summary>تنظیمات</summary><div><a href="#data">داده‌ها</a><span>ورود و دسترسی (مرحله ۶)</span></div></details><div style="border-top:1px solid #8884;margin-top:12px;padding-top:8px;font-size:.85rem"><b id="bteam"></b><div id="bdes"></div></div></nav>
+<main>
+<header><h1 id="vt"></h1><div role="timer" style="text-align:center;min-width:15em"><b id="ck1" style="font-size:1.5rem"></b><div id="ck2" style="font-size:.8rem"></div></div>
+<label class="btn main">فایل کارکنان<input id="fe" type="file" accept=".xlsx,.xls" hidden></label>
+<span>حقوقِ <select id="mm" aria-label="ماه حقوق"></select> <input id="yy" type="number" value="1405" style="width:5.5em" aria-label="سال حقوق"></span>
+<label class="btn main">فایل حقوق<input id="fp" type="file" accept=".xlsx,.xls" hidden></label>
+</header>
+<div class="card" id="filters"></div>
+<div class="card" id="msg" role="status">برای شروع، «فایل کارکنان» را از دکمه‌ی بالا انتخاب کنید، بعد ماه و سال را تعیین کنید و «فایل حقوق» را بارگذاری کنید. فایل‌ها در همین مرورگر خوانده می‌شوند.</div>
+<section data-v="dash"><div class="kpis" id="kpis"></div>
+<div class="grid" id="charts"></div></section>
+<section data-v="calendar">
+<div class="card"><div class="cbar"><button id="prev">ماه قبل</button><h2 id="ct"></h2><button id="next">ماه بعد</button><button id="now">امروز</button><label><input type="checkbox" id="all"> همه‌ی کارکنان</label></div>
+<div class="tl" id="cal"></div><div id="bl" style="margin-top:10px"></div>
+<details><summary>افزودن مناسبت یا تعطیلی</summary><p><input id="od" placeholder="۱۴۰۵/۱۰/۲۰" aria-label="تاریخ" size="12" style="cursor:text"> <input id="ot" placeholder="عنوان" aria-label="عنوان" style="cursor:text"> <label><input type="checkbox" id="oh"> تعطیل</label> <button id="oadd">افزودن</button> <span id="om"></span></p><div id="ol"></div></details></div>
+</section>
+<section data-v="employees"><div class="card"><h2>لیست کارکنان</h2><input type="search" id="q" placeholder="جستجوی نام یا کد" aria-label="جستجو"><div class="scroll" id="list" style="margin-top:8px"></div></div></section>
+<section data-v="payroll"><div class="card cbar"><label>ماه <select id="pm"></select></label><button id="xl">خروجی اکسل</button><button id="pall">PDF همه‌ی فیش‌ها</button><span id="pst" role="status"></span></div>
+<div class="kpis" id="pk"></div><div class="grid money" id="pc"></div><div class="card" id="slip" hidden></div>
+<div class="card"><input type="search" id="pq" placeholder="جستجوی نام یا کد" aria-label="جستجو در حقوق"><p>برای دیدن فیش هر نفر روی ردیفش بزنید. مبالغ به ریال است.</p><div class="scroll" id="pt"></div></div></section>
+<section data-v="hires"><div class="card cbar"><label>ماه استخدام <select id="hm"></select></label></div><div class="card"><div class="scroll" id="ht"></div></div></section>
+<section data-v="leavers"><div class="card"><h2>ثبت ترک کار</h2><input id="lc" list="ld" placeholder="کد کارمندی" aria-label="کد کارمندی" style="cursor:text"><datalist id="ld"></datalist> <input id="lt" placeholder="۱۴۰۵/۰۹/۳۰" aria-label="تاریخ ترک کار" size="12" style="cursor:text"> <input id="lr" placeholder="علت (اختیاری)" aria-label="علت" style="cursor:text"> <button id="ladd">ثبت</button> <span id="lm" role="status"></span></div><div class="card cbar"><label>ماه ترک کار <select id="om2"></select></label></div><div class="card"><div class="scroll" id="lvt"></div></div></section>
+<section data-v="mismatch"><div class="card"><h2>در فایل حقوق هست، در لیست کارکنان نیست</h2><div class="scroll" id="x1"></div></div><div class="card"><h2>در لیست کارکنان هست، فیش حقوق ندارد</h2><div class="scroll" id="x2"></div></div></section>
+<section data-v="compare"><div class="card cbar"><label>ماه <select id="ca"></select></label><label>در مقایسه با <select id="cb"></select></label></div><div class="card" id="cn"></div><div class="kpis" id="ck"></div><div class="card"><h2>پرداختی‌ها</h2><div class="scroll" id="ce"></div></div><div class="card"><h2>کسورات</h2><div class="scroll" id="cd"></div></div><div class="card"><h2>مقایسه‌ی فیش یک نفر</h2><select id="cp" aria-label="انتخاب کارمند"></select><div class="scroll" id="cs"></div></div><div class="card"><h2>تغییر خالص هر نفر</h2><div class="scroll" id="cl"></div></div></section>
+<section data-v="yearly"><div class="card"><h2>مقایسه‌ی سالانه‌ی حقوق</h2><div class="scroll" id="yt"></div><p>رشد بر اساس «میانگین خالص هر فیش» حساب می‌شود تا تعداد متفاوت ماه‌ها و نفرات نتیجه را به هم نزند.</p></div><div class="card"><h2>روند ماه‌به‌ماه</h2><div class="scroll" id="yr"></div></div></section>
+<section data-v="laws"><div class="card"><h2>حداقل مزد و مزایا در سال‌های مختلف (ریال)</h2><div class="scroll" id="w1"></div></div><div class="card"><h2>افزودن یا اصلاح مزد یک سال (ریال)</h2><input id="wy" placeholder="سال، مثلاً ۱۴۰۶" aria-label="سال" size="12"> <input id="w_0" placeholder="مزد روزانه" aria-label="مزد روزانه"> <input id="w_1" placeholder="بن" aria-label="بن"> <input id="w_2" placeholder="مسکن" aria-label="مسکن"> <input id="w_3" placeholder="پایه سنوات ماهانه" aria-label="پایه سنوات ماهانه"> <input id="w_4" placeholder="حق تأهل" aria-label="حق تأهل"> <button id="wadd">ذخیره</button> <span id="wm" role="status"></span></div><div class="card" id="w3"></div><div class="card"><h2>جدول مزد گروه‌بندی مشاغل (۲۰ گروه، روزانه، ریال)</h2><div class="scroll" id="w2"></div></div><div class="card"><p>این ارقام در ۷ دی ۱۴۰۵ از سایت‌های کارتابان، بیدبرگ، ایران‌استخدام و شناسنامه جمع‌آوری شده‌اند، نه مستقیم از وزارت کار، و خودکار به‌روز نمی‌شوند. پیش از استفاده‌ی رسمی با بخشنامه تطبیق دهید.</p><a href="https://www.mcls.gov.ir" target="_blank" rel="noopener" style="color:var(--blue)">وب‌سایت وزارت تعاون، کار و رفاه اجتماعی</a></div></section>
+<section data-v="data"><div class="card"><h2>مشخصات شرکت</h2><p><label>نام شرکت <input id="f_co" size="28"></label></p><p><label>نام تیم منابع انسانی <input id="f_team" size="28"></label></p><p><label>طراح داشبورد <input id="f_des" size="28"></label></p><p><label>لوگوی شرکت <input id="f_logo" type="file" accept="image/*"></label></p></div><div class="card"><p>فایل‌ها را از دکمه‌های بالای صفحه بارگذاری کنید. داده‌ها در همین مرورگر می‌مانند.</p><button id="clear">پاک کردن داده‌ها</button></div></section>
+</main>
+</div>
+<script>
+const $=id=>document.getElementById(id),fa=n=>Math.round(n).toLocaleString('fa-IR'),dg=s=>String(s).replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[d]);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const latin=s=>String(s??'').replace(/[۰-۹]/g,c=>c.charCodeAt(0)-1776).replace(/[٠-٩]/g,c=>c.charCodeAt(0)-1632).trim();
+const MN='فروردین,اردیبهشت,خرداد,تیر,مرداد,شهریور,مهر,آبان,آذر,دی,بهمن,اسفند'.split(',');
+const tp={};new Intl.DateTimeFormat('en-US-u-ca-persian',{year:'numeric',month:'numeric'}).formatToParts(new Date()).forEach(p=>tp[p.type]=parseInt(p.value));
+$('mm').innerHTML=MN.map((m,i)=>`<option value="${i+1}">${m}</option>`).join('');$('mm').value=tp.month>1?tp.month-1:12;$('yy').value=tp.month>1?tp.year:tp.year-1;
+let D={emps:[],pay:{}},F={};
+try{D=JSON.parse(localStorage.getItem('hr2'))||D}catch(e){}
+const save=()=>{try{localStorage.setItem('hr2',JSON.stringify(D))}catch(e){}};
+const say=t=>$('msg').textContent=t;
+async function read(file){const wb=XLSX.read(await file.arrayBuffer());return XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:'',raw:true})}
+
+$('fe').onchange=async ev=>{const f=ev.target.files[0];if(!f)return;try{
+const E=(await read(f)).filter(r=>latin(r['کد کارمندی'])).map(r=>({code:latin(r['کد کارمندی']),name:(r['نام']+' '+r['نام خانوادگی']).trim(),sex:r['جنسیت'],mar:r['وضعیت تاهل'],edu:r['میزان تحصیلات']||'نامشخص',nid:latin(r['کد ملی']).replace(/^\d{8,9}$/,x=>x.padStart(10,'0')),sh:latin(r['شماره شناسنامه']),ins:latin(r['شماره بیمه']),place:r['محل خدمت']||'',birth:latin(r['تاریخ تولد']),hire:latin(r['تاریخ استخدام']),left:latin(r['تاریخ ترک کار'])}));
+if(!E.length)say('ستون «کد کارمندی» پیدا نشد. فایل لیست کارکنان را انتخاب کنید.');else{D.emps=E;F={};save();render();say(`${fa(E.length)} کارمند بارگذاری شد.`)}
+}catch(e){say('فایل خوانده نشد. یک فایل اکسل سالم انتخاب کنید.')}ev.target.value=''};
+
+$('fp').onchange=async ev=>{const f=ev.target.files[0];if(!f)return;try{
+const rows=(await read(f)).filter(r=>latin(r['کد پرسنل'])),k=latin($('yy').value)+'/'+String($('mm').value).padStart(2,'0');
+if(!rows.length)say('ستون «کد پرسنل» پیدا نشد. فایل حقوق را انتخاب کنید.');else{D.pay[k]={};const cols=Object.keys(rows[0]),a=cols.indexOf('حق تاهل'),b=cols.indexOf('بیمه اصلی سهم کارمند'),z=cols.indexOf('خالص پرداختی');
+if(a>=0&&b>a&&z>b){const F2={e:cols.slice(a,b),d:cols.slice(b,z),r:{}};rows.forEach(r=>{F2.r[latin(r['کد پرسنل'])]={n:r['نام نام خانوادگی'],acc:latin(r['1 شماره حساب']),days:r['روزهای کارکرد'],e:F2.e.map(c=>Number(r[c])||0),d:F2.d.map(c=>Number(r[c])||0),net:Number(r['خالص پرداختی'])||0}});D.full=D.full||{};D.full[k]=F2}
+rows.forEach(r=>{const c=latin(r['کد پرسنل']);D.pay[k][c]=(D.pay[k][c]||0)+(Number(r['خالص پرداختی'])||0)});save();render();
+const codes=new Set(D.emps.map(e=>e.code)),miss=Object.keys(D.pay[k]).filter(c=>!codes.has(c));
+say(`حقوق ${MN[$('mm').value-1]} ${dg($('yy').value)} با ${fa(rows.length)} ردیف بارگذاری شد.`+(D.emps.length&&miss.length?` این ${fa(miss.length)} کد در لیست کارکنان نیست: ${miss.join('، ')}`:''))}
+}catch(e){say('فایل خوانده نشد. یک فایل اکسل سالم انتخاب کنید.')}ev.target.value=''};
+
+const count=(a,f)=>a.reduce((o,x)=>(o[f(x)]=(o[f(x)]||0)+1,o),{});
+const bars=(title,pairs,color,cls='')=>{const max=Math.max(1,...pairs.map(p=>p[1]));return`<div class="card ${cls}"><h2>${title}</h2>${pairs.map(([l,v])=>`<div class="bar"><span>${esc(l)}</span><span><i style="--c:var(--${color});width:${v/max*100}%"></i></span><b>${fa(v)}</b></div>`).join('')}</div>`};
+const months=s=>{const[y,m]=s.split('/').map(Number);return y?(tp.year-y)*12+tp.month-m:null};
+const groups=(vals,defs)=>defs.map(([l,a,b])=>[l,vals.filter(v=>v!==null&&v>=a&&v<b).length]);
+
+function side(){$('filters').innerHTML=[['sex','جنسیت'],['mar','وضعیت تأهل'],['edu','تحصیلات']].map(([k,t])=>`<label>${t} <select data-k="${k}"><option value="">همه</option>${[...new Set(D.emps.map(e=>e[k]))].filter(Boolean).map(v=>`<option${F[k]==v?' selected':''}>${esc(v)}</option>`).join('')}</select></label> `).join('')}
+$('filters').onchange=e=>{F[e.target.dataset.k]=e.target.value;render()};
+const shown=()=>D.emps.filter(e=>Object.entries(F).every(([k,v])=>!v||e[k]==v));
+
+function render(){applyLeft();side();const a=shown(),on=a.filter(e=>!e.left),fem=on.filter(e=>e.sex=='زن').length,keys=Object.keys(D.pay).sort(),k=keys.at(-1);
+const net=k?on.reduce((s,e)=>s+(D.pay[k][e.code]||0),0):0;
+$('kpis').innerHTML=[['کل پرسنل',fa(a.length),'blue'],['شاغل',fa(on.length),'green'],['ترک کار',fa(a.length-on.length),'red'],['تازه‌استخدام (۳ ماه)',fa(on.filter(e=>{const m=months(e.hire);return m!==null&&m<3}).length),'gold'],...(k?[[`خالص ${MN[k.slice(5)-1]} (میلیارد ریال)`,(net/1e9).toLocaleString('fa-IR',{maximumFractionDigits:1}),'blue']]:[])].map(([t,v,c])=>`<div class="card kpi" style="--c:var(--${c})">${t}<b>${v}</b></div>`).join('');
+const p=on.length?fem/on.length*100:0;
+$('charts').innerHTML=!a.length?'':`<div class="card"><h2>ترکیب جنسیتی</h2><div class="donut" style="--p:${p}%"></div><div class="legend"><span style="color:var(--red)">زن ${fa(fem)} (${fa(p)}٪)</span><span style="color:var(--blue)">مرد ${fa(on.length-fem)}</span></div></div>`
++bars('تحصیلات',Object.entries(count(on,e=>e.edu)).sort((x,y)=>y[1]-x[1]),'green','funnel')
++bars('گروه سنی',groups(on.map(e=>parseInt(e.birth)?tp.year-parseInt(e.birth):null),[['زیر ۲۵',0,25],['۲۵ تا ۲۹',25,30],['۳۰ تا ۳۹',30,40],['۴۰ به بالا',40,200]]),'gold')
++bars('سابقه‌ی همکاری',groups(on.map(e=>months(e.hire)),[['کمتر از ۳ ماه',-99,3],['۳ تا ۶ ماه',3,6],['۶ تا ۱۲ ماه',6,12],['۱ تا ۲ سال',12,24],['۲ سال به بالا',24,9999]]),'blue');
+list();cal();payroll();moves();compare();yearly();laws()}
+function list(){const q=$('q').value.trim(),keys=Object.keys(D.pay).sort(),k=keys.at(-1),a=shown().filter(e=>(e.name+' '+e.code).includes(q));
+$('list').innerHTML=a.length?`<table><tr>${['کد','نام و نام خانوادگی','جنسیت','تأهل','تحصیلات','تاریخ تولد','استخدام','خالص آخرین ماه (ریال)'].map(h=>`<th>${h}</th>`).join('')}</tr>${a.map(e=>`<tr>${[e.code,e.name,e.sex,e.mar,e.edu,dg(e.birth),dg(e.hire),k&&D.pay[k][e.code]!=null?fa(D.pay[k][e.code]):'—'].map(v=>`<td>${esc(v)}</td>`).join('')}</tr>`).join('')}</table>`:'<p>کارمندی برای نمایش نیست.</p>'}
+$('q').oninput=list;
+let sure=false;$('clear').onclick=()=>{if(!sure){sure=true;$('clear').textContent='برای پاک کردن دوباره بزنید';return}sure=false;$('clear').textContent='پاک کردن داده‌ها';D={emps:[],pay:{}};F={};pick='';L={};try{localStorage.removeItem('hr-left')}catch(e){};save();render();say('داده‌ها پاک شد.')};
+const jf=new Intl.DateTimeFormat('en-US-u-ca-persian',{month:'numeric',day:'numeric',timeZone:'UTC'});
+const jp=d=>{const o={};jf.formatToParts(d).forEach(p=>o[p.type]=parseInt(p.value));return o};
+function first(y,m){let t=Date.UTC(y+621,2,19,12);for(let i=0;i<4;i++){const p=jp(t);if(p.month==1&&p.day==1)break;t+=864e5}return t+(m<=6?(m-1)*31:186+(m-7)*30)*864e5}
+const n=new Date(),td=jp(Date.UTC(n.getFullYear(),n.getMonth(),n.getDate(),12));
+let cy=tp.year,cm=tp.month,sel=0;
+const FIX={'1/1':'نوروز','1/2':'نوروز','1/3':'نوروز','1/4':'نوروز','1/12':'روز جمهوری اسلامی','1/13':'روز طبیعت','3/14':'رحلت امام خمینی','3/15':'قیام ۱۵ خرداد','11/22':'پیروزی انقلاب اسلامی','12/29':'ملی شدن صنعت نفت'};
+const L1405={'1/1':'عید فطر','1/2':'تعطیل عید فطر','1/25':'شهادت امام صادق (ع)','3/6':'عید قربان','3/14':'عید غدیر خم','4/3':'تاسوعا','4/4':'عاشورا','5/13':'اربعین','5/21':'رحلت پیامبر (ص) و شهادت امام حسن (ع)','5/22':'شهادت امام رضا (ع)','5/30':'شهادت امام حسن عسکری (ع)','6/8':'میلاد پیامبر (ص) و امام صادق (ع)','8/22':'شهادت حضرت فاطمه (س)','10/2':'میلاد امام علی (ع) و روز پدر','10/16':'مبعث','11/4':'نیمه‌ی شعبان','12/9':'شهادت امام علی (ع)','12/19':'عید فطر','12/20':'تعطیل عید فطر'};
+const OCC={'2/1':'روز سعدی','2/10':'روز خلیج فارس','2/11':'روز کارگر','2/12':'روز معلم','2/25':'روز فردوسی','3/3':'فتح خرمشهر','6/1':'روز پزشک','6/4':'روز کارمند','7/8':'روز مولوی','7/20':'روز حافظ','9/16':'روز دانشجو','9/30':'شب یلدا','12/5':'روز مهندس','12/15':'روز درختکاری'};
+let U=[];try{U=JSON.parse(localStorage.getItem('hr-occ'))||[]}catch(e){}
+function events(d){const k=cm+'/'+d,r=[];if(FIX[k])r.push([FIX[k],1]);if(cy==1405&&L1405[k])r.push([L1405[k],1]);if(OCC[k])r.push([OCC[k],0]);U.filter(u=>u.y==cy&&u.m==cm&&u.d==d).forEach(u=>r.push([u.t,u.h]));return r}
+const WD=['ش','ی','د','س','چ','پ','ج'];
+function cal(){const start=first(cy,cm),len=cm<=6?31:cm<12?30:Math.round((first(cy+1,1)-start)/864e5),w0=(new Date(start).getUTCDay()+1)%7;
+const days=[...Array(len)].map((_,i)=>{const d=i+1,ev=events(d),w=(w0+i)%7;return{d,w,ev,off:w==6||ev.some(x=>x[1]),now:cy==tp.year&&cm==td.month&&d==td.day}});
+const cls=x=>(x.off?' off':'')+(x.now?' now':'');
+const bday=e=>{const[,m,d]=e.birth.split('/').map(Number);return m==cm&&d?Math.min(d,len):0};
+const emps=shown().filter(e=>!e.left&&($('all').checked||bday(e))).sort((a,b)=>(bday(a)||99)-(bday(b)||99));
+$('ct').textContent=MN[cm-1]+' '+dg(cy);
+$('cal').innerHTML=`<table><tr><th class="nm">نام کارمند</th>${days.map(x=>`<th class="${cls(x)}"><button data-d="${x.d}" title="${esc(x.ev.map(v=>v[0]).join('، '))}">${dg(x.d)}<br>${WD[x.w]}${x.ev.length?'•':''}</button></th>`).join('')}</tr>${emps.map(e=>{const b=bday(e);return`<tr><td class="nm"><span class="av">${esc(e.name.split(' ').map(p=>p[0]).slice(0,2).join('\u200c'))}</span>${esc(e.name)}<small>${esc(e.code)}</small></td>${days.map(x=>`<td class="${cls(x)}${x.d==b?' bd':''}"${x.d==b?` title="تولد ${esc(e.name)}، ${fa(cy-parseInt(e.birth))} سالگی"`:''}>${x.d==b?'🎂':''}</td>`).join('')}</tr>`}).join('')}</table>`+(emps.length?'':'<p>تولدی برای نمایش نیست. اگر فایل کارکنان را بارگذاری نکرده‌اید، از دکمه‌ی بالا انتخابش کنید.</p>');
+const list=days.filter(x=>sel?x.d==sel:x.ev.length);
+const who=sel?shown().filter(e=>!e.left&&bday(e)==sel).map(e=>e.name):[];
+$('bl').innerHTML=`<h2>${sel?dg(sel)+' '+MN[cm-1]:'تعطیلات و مناسبت‌های ماه'}</h2>`+(list.map(x=>`<div>${dg(x.d)} ${MN[cm-1]} (${WD[x.w]}): ${x.ev.map(v=>esc(v[0])+(v[1]?' <b style="color:var(--red)">تعطیل</b>':'')).join('، ')||(x.off?'جمعه':'مناسبتی ثبت نشده')}</div>`).join('')||'<p>مناسبتی ثبت نشده است.</p>')+(who.length?'<div>🎂 '+who.map(esc).join('، ')+'</div>':'')+(cy!=1405?'<p>تعطیلات قمری فقط برای ۱۴۰۵ ثبت شده است.</p>':'');
+$('ol').innerHTML=U.map((u,i)=>`<div>${dg(u.y+'/'+u.m+'/'+u.d)} ${esc(u.t)} <button data-x="${i}">حذف</button></div>`).join('')}
+function focusNow(){const box=$('cal'),t=box.querySelector('th.now');if(t)box.scrollLeft+=t.getBoundingClientRect().left-box.getBoundingClientRect().left-box.clientWidth/2}
+const step=s=>{cm+=s;if(cm<1){cm=12;cy--}if(cm>12){cm=1;cy++}sel=0;cal()};
+$('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);$('now').onclick=()=>{cy=tp.year;cm=tp.month;sel=0;cal();focusNow()};$('all').onchange=cal;
+$('cal').onclick=e=>{const b=e.target.closest('[data-d]');if(!b)return;const d=+b.dataset.d;sel=sel==d?0:d;const x=$('cal').scrollLeft;cal();$('cal').scrollLeft=x};
+const keep=()=>{try{localStorage.setItem('hr-occ',JSON.stringify(U))}catch(e){}cal()};
+$('oadd').onclick=()=>{const[y,m,d]=latin($('od').value).split('/').map(Number),t=$('ot').value.trim();if(!(y&&m>=1&&m<=12&&d>=1&&d<=31&&t)){$('om').textContent='تاریخ را مثل ۱۴۰۵/۱۰/۲۰ و عنوان را وارد کنید.';return}U.push({y,m,d,t,h:$('oh').checked?1:0});$('om').textContent='اضافه شد.';$('ot').value='';keep()};
+$('ol').onclick=e=>{const i=e.target.dataset.x;if(i!=null){U.splice(+i,1);keep()}};
+const sum=a=>a.reduce((x,y)=>x+y,0);let pick='';
+function prows(){const k=$('pm').value,P=(D.full||{})[k];if(!P)return[null,[]];const q=$('pq').value.trim(),on=Object.values(F).some(Boolean),ok=new Set(shown().map(e=>e.code));
+return[P,Object.entries(P.r).filter(([c,r])=>(!on||ok.has(c))&&(r.n+' '+c).includes(q))]}
+const tbl=(h,r)=>`<table><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr>${r}</table>`;
+function payroll(){const keys=Object.keys(D.full||{}).sort().reverse(),old=$('pm').value;$('pm').innerHTML=keys.map(k=>`<option value="${k}">${MN[k.slice(5)-1]} ${dg(k.slice(0,4))}</option>`).join('');if(keys.includes(old))$('pm').value=old;
+const[P,R]=prows();if(!P){$('pk').innerHTML=$('pc').innerHTML='';$('slip').hidden=true;$('pt').innerHTML='<p>هنوز فایل حقوق با جزئیات بارگذاری نشده است. ماه و سال را بالا انتخاب کنید و «فایل حقوق» را (دوباره) بارگذاری کنید.</p>';return}
+const gross=sum(R.map(([,r])=>sum(r.e))),ded=sum(R.map(([,r])=>sum(r.d))),net=sum(R.map(([,r])=>r.net));
+$('pk').innerHTML=[['تعداد فیش',R.length,'blue'],['جمع مزایا و حقوق',gross,'green'],['جمع کسورات',ded,'red'],['خالص پرداختی',net,'gold']].map(([t,v,c])=>`<div class="card kpi" style="--c:var(--${c})">${t}<b style="font-size:1.25rem">${fa(v)}</b></div>`).join('');
+const tot=(g,t,c)=>bars(t,P[g].map((n,i)=>[n,sum(R.map(([,r])=>r[g][i]))]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]),c);
+$('pc').innerHTML=tot('e','اقلام حقوق و مزایا','green')+tot('d','اقلام کسورات','red');
+const bi=P.e.indexOf('حقوق پایه'),ii=P.d.indexOf('بیمه اصلی سهم کارمند');
+$('pt').innerHTML=tbl(['کد','نام','کارکرد','حقوق پایه','سایر مزایا','جمع مزایا','بیمه','سایر کسورات','خالص'],R.map(([c,r])=>`<tr data-c="${esc(c)}" tabindex="0">${[c,r.n,fa(r.days),fa(r.e[bi]||0),fa(sum(r.e)-(r.e[bi]||0)),fa(sum(r.e)),fa(r.d[ii]||0),fa(sum(r.d)-(r.d[ii]||0)),fa(r.net)].map(v=>`<td>${esc(v)}</td>`).join('')}</tr>`).join(''));slip()}
+function words(n){n=Math.round(n);if(!n)return'صفر';const a=',یک,دو,سه,چهار,پنج,شش,هفت,هشت,نه,ده,یازده,دوازده,سیزده,چهارده,پانزده,شانزده,هفده,هجده,نوزده'.split(','),b=',,بیست,سی,چهل,پنجاه,شصت,هفتاد,هشتاد,نود'.split(','),c=',صد,دویست,سیصد,چهارصد,پانصد,ششصد,هفتصد,هشتصد,نهصد'.split(',');
+const three=x=>[c[x/100|0],...(x%100<20?[a[x%100]]:[b[x%100/10|0],a[x%10]])].filter(Boolean).join(' و ');
+const out=[];['',' هزار',' میلیون',' میلیارد',' هزار میلیارد'].forEach(u=>{const x=n%1000;if(x)out.unshift(three(x)+u);n=Math.floor(n/1000)});return out.join(' و ')}
+function draw(cv,k,code){const P=D.full[k],r=P.r[code],e=D.emps.find(x=>x.code==code)||{},W0=1240,H=874;cv.width=W0;cv.height=H;const g=cv.getContext('2d');g.direction='rtl';g.textBaseline='middle';
+const box=(x,y,w,h,f)=>{g.fillStyle=f;g.fillRect(x,y,w,h)};
+const tx=(t,x,y,size=19,color='#1d2733',align='right',bold,max)=>{g.font=`${bold?700:400} ${size}px Vazirmatn,Tahoma`;g.fillStyle=color;g.textAlign=align;g.fillText(String(t),x,y,max)};
+box(0,0,W0,H,'#fff');box(20,20,1200,110,'#1f4e79');box(20,130,1200,6,'#1fb6ea');
+tx(BR.co,620,55,30,'#fff','center',true,800);tx(`فیش حقوقی ${mlabel(k)}`,620,100,22,'#cfe6fb','center');
+const lg=$('blogo');if(BR.logo&&lg.complete&&lg.naturalWidth){const q=Math.min(90/lg.naturalWidth,90/lg.naturalHeight);box(1110,30,96,90,'#fff');g.drawImage(lg,1113,30,lg.naturalWidth*q,lg.naturalHeight*q)}
+[['نام',r.n],['کد ملی',e.nid],['شماره شناسنامه',e.sh],['وضعیت تأهل',e.mar],['محل خدمت',e.place],['تحصیلات',e.edu],['شماره پرسنلی',code],['شماره حساب',r.acc],['شماره بیمه',e.ins]].forEach(([l,v],i)=>{const x=1220-(i/3|0)*400,y=150+(i%3)*42;box(x-398,y,238,36,'#eef2f7');tx(l+' :',x-8,y+18,18,'#56657a');tx(dg(v||'—'),x-168,y+18,19,'#1d2733','right',true,222)});
+const rows=g2=>P[g2].map((n,i)=>[n,r[g2][i]]).filter(x=>x[1]),E=rows('e'),Dd=rows('d'),h=Math.min(34,430/Math.max(E.length,Dd.length,1));
+[['اطلاعات کارکرد',[['کارکرد (روز)',r.days]],'#1f4e79'],['شرح پرداخت',E,'#3f8f3a'],['کسورات',Dd,'#c4453f']].forEach(([t,a,c],i)=>{const x=1220-i*400;box(x-396,286,392,42,c);tx(t,x-200,307,21,'#fff','center',true);
+a.forEach(([n,v],j)=>{const y=330+j*h;if(j%2)box(x-396,y,392,h,'#f4f6f9');const fs=Math.min(19,h*.72);tx(n,x-12,y+h/2,fs,'#1d2733','right',false,230);tx(fa(v),x-384,y+h/2,fs,'#1d2733','left',true)});g.strokeStyle='#cfd6df';g.strokeRect(x-396,286,392,478)});
+[[820,'جمع مزایا',sum(r.e),'#e3f1de'],[420,'جمع کسورات',sum(r.d),'#fbe3e1']].forEach(([x,l,v,c])=>{box(x-396,722,392,42,c);tx(l,x-12,743,19,'#1d2733','right',true);tx(fa(v),x-384,743,21,'#1d2733','left',true)});
+box(20,774,1200,48,'#fdc31c');tx('خالص پرداختی: '+fa(r.net)+' ریال',1204,798,25,'#14233a','right',true);tx(words(r.net)+' ریال',36,798,17,'#14233a','left',false,720);
+tx(`مبلغ خالص فوق مربوط به ${r.n} است. ${BR.team}`,620,848,17,'#56657a','center',false,1180)}
+const fontsReady=()=>Promise.all([400,700].map(w=>document.fonts.load(w+' 20px Vazirmatn','ف'))).catch(()=>{});
+let busy=false;
+async function pdf(codes,name){if(busy)return;const k=$('pm').value;if(!window.jspdf||!codes.length){$('pst').textContent='ساخت PDF ممکن نیست.';return}busy=true;try{await fontsReady();const doc=new jspdf.jsPDF({orientation:'landscape',unit:'mm',format:'a5',compress:true}),cv=document.createElement('canvas');
+for(let i=0;i<codes.length;i++){draw(cv,k,codes[i]);if(i)doc.addPage('a5','landscape');doc.addImage(cv.toDataURL('image/jpeg',.72),'JPEG',0,0,210,148);if(i%10==0){$('pst').textContent=`در حال ساخت ${fa(i+1)} از ${fa(codes.length)}…`;await new Promise(f=>setTimeout(f))}}
+const data=doc.output('blob'),dl=await window.claude?.use('downloads');if(dl)await dl.save({filename:name,data});else doc.save(name);$('pst').textContent='فایل PDF آماده شد.'}catch(e){$('pst').textContent='فایل ذخیره نشد. اگر حجم زیاد است، با جستجو یا فیلتر تعداد را کم کنید.'}busy=false}
+function slip(){const k=$('pm').value,P=(D.full||{})[k],r=P&&P.r[pick];$('slip').hidden=!r;if(!r)return;
+$('slip').innerHTML=`<div class="cbar"><button id="pone">دانلود PDF این فیش</button></div><canvas id="pv" style="width:100%;max-width:900px;display:block;margin:auto;border:1px solid #8884" aria-label="فیش حقوقی"></canvas>`;
+const code=pick;fontsReady().then(()=>{if($('pm').value==k&&pick==code)draw($('pv'),k,code)});$('pone').onclick=()=>pdf([code],`fish-${code}-${k.replace('/','-')}.pdf`)}
+$('pall').onclick=()=>{const[P,R]=prows();if(!P){say('اول فایل حقوق را بارگذاری کنید.');return}pdf(R.map(x=>x[0]),`fish-all-${$('pm').value.replace('/','-')}.pdf`)};
+$('pm').onchange=payroll;$('pq').oninput=payroll;
+const open1=e=>{const t=e.target.closest('[data-c]');if(!t)return;pick=t.dataset.c;slip();$('slip').scrollIntoView({block:'nearest'})};$('pt').onclick=open1;$('pt').onkeydown=e=>{if(e.key=='Enter')open1(e)};
+$('xl').onclick=async()=>{const[P,R]=prows();if(!P){say('اول فایل حقوق را بارگذاری کنید.');return}
+const ws=XLSX.utils.aoa_to_sheet([['کد پرسنل','نام','روزهای کارکرد',...P.e,...P.d,'خالص پرداختی'],...R.map(([c,r])=>[c,r.n,r.days,...r.e,...r.d,r.net])]),wb=XLSX.utils.book_new();wb.Workbook={Views:[{RTL:true}]};XLSX.utils.book_append_sheet(wb,ws,'حقوق');
+const name='payroll-'+$('pm').value.replace('/','-')+'.xlsx';try{const dl=await window.claude?.use('downloads');if(dl)await dl.save({filename:name,data:new Blob([XLSX.write(wb,{type:'array',bookType:'xlsx'})])});else XLSX.writeFile(wb,name)}catch(e){say('خروجی ذخیره نشد. دوباره امتحان کنید.')}};
+let L={};try{L=JSON.parse(localStorage.getItem('hr-left'))||{}}catch(e){}
+function applyLeft(){D.emps.forEach(e=>{if(e.f===undefined)e.f=e.left;e.left=L[e.code]?L[e.code].d:e.f})}
+const mlabel=m=>MN[m.slice(5,7)-1]+' '+dg(m.slice(0,4));
+function monthSel(id,dates){const el=$(id),old=el.value,ms=[...new Set(dates.map(d=>d.slice(0,7)).filter(Boolean))].sort().reverse();el.innerHTML=ms.map(m=>`<option value="${esc(m)}">${esc(mlabel(m))}</option>`).join('')+'<option value="all">همه‌ی ماه‌ها</option>';if(old=='all'||ms.includes(old))el.value=old;return el.value}
+const none=t=>`<p>${t}</p>`;
+function moves(){const a=shown(),hm=monthSel('hm',a.map(e=>e.hire)),H=a.filter(e=>e.hire&&(hm=='all'||e.hire.startsWith(hm))).sort((x,y)=>y.hire.localeCompare(x.hire));
+$('ht').innerHTML=H.length?`<h2>${fa(H.length)} استخدام</h2>`+tbl(['کد','نام','تحصیلات','تاریخ استخدام','وضعیت'],H.map(e=>`<tr>${[e.code,e.name,e.edu,dg(e.hire),e.left?'ترک کار':'شاغل'].map(v=>`<td>${esc(v)}</td>`).join('')}</tr>`).join('')):none('استخدامی برای نمایش نیست.');
+const lm=monthSel('om2',a.map(e=>e.left)),G=a.filter(e=>e.left&&(lm=='all'||e.left.startsWith(lm))).sort((x,y)=>y.left.localeCompare(x.left));
+$('lvt').innerHTML=G.length?`<h2>${fa(G.length)} ترک کار</h2>`+tbl(['کد','نام','تاریخ استخدام','تاریخ ترک کار','علت',''],G.map(e=>`<tr>${[e.code,e.name,dg(e.hire),dg(e.left),L[e.code]?.r||'—'].map(v=>`<td>${esc(v)}</td>`).join('')}<td>${L[e.code]?`<button data-u="${esc(e.code)}">لغو</button>`:'از فایل'}</td></tr>`).join('')):none('ترک کاری ثبت نشده است.');
+$('ld').innerHTML=D.emps.filter(e=>!e.left).map(e=>`<option value="${esc(e.code)}">${esc(e.name)}</option>`).join('');
+const k=Object.keys(D.full||{}).sort().at(-1),P=k&&D.full[k].r,codes=new Set(D.emps.map(e=>e.code));
+if(!P||!D.emps.length){$('x1').innerHTML=$('x2').innerHTML=none('برای مقایسه، هر دو فایل کارکنان و حقوق را بارگذاری کنید.');return}
+const A=Object.entries(P).filter(([c])=>!codes.has(c)),B=D.emps.filter(e=>!e.left&&!P[e.code]);
+$('x1').innerHTML=A.length?`<p>${mlabel(k)}، ${fa(A.length)} نفر</p>`+tbl(['کد','نام','کارکرد','خالص'],A.map(([c,r])=>`<tr>${[c,r.n,fa(r.days),fa(r.net)].map(v=>`<td>${esc(v)}</td>`).join('')}</tr>`).join('')):none('مغایرتی نیست.');
+$('x2').innerHTML=B.length?tbl(['کد','نام','تاریخ استخدام'],B.map(e=>`<tr>${[e.code,e.name,dg(e.hire)].map(v=>`<td>${esc(v)}</td>`).join('')}</tr>`).join('')):none('مغایرتی نیست.')}
+const keepLeft=()=>{try{localStorage.setItem('hr-left',JSON.stringify(L))}catch(e){}render()};
+$('ladd').onclick=()=>{const c=latin($('lc').value),m=latin($('lt').value).match(/^(1[34]\d\d)\/(\d\d?)\/(\d\d?)$/);if(!D.emps.some(e=>e.code==c)||!m||m[2]>12||m[2]<1||m[3]>31||m[3]<1){$('lm').textContent='کد موجود و تاریخی مثل ۱۴۰۵/۰۹/۳۰ وارد کنید.';return}
+L[c]={d:m[1]+'/'+m[2].padStart(2,'0')+'/'+m[3].padStart(2,'0'),r:$('lr').value.trim()};$('lm').textContent='ثبت شد.';$('lc').value=$('lr').value='';keepLeft()};
+$('lvt').onclick=e=>{const c=e.target.dataset.u;if(c){delete L[c];keepLeft()}};
+$('hm').onchange=$('om2').onchange=moves;
+const pct=(a,b)=>b?`<span style="color:var(--${a<b?'red':'green'})">${a<b?'▼':'▲'} ${(Math.abs(a-b)/Math.abs(b)*100).toLocaleString('fa-IR',{maximumFractionDigits:1})}٪</span>`:'—';
+const tr=c=>`<tr>${c.map(v=>`<td>${v}</td>`).join('')}</tr>`;
+function totals(k){const P=D.full[k],on=Object.values(F).some(Boolean),ok=new Set(shown().map(e=>e.code)),R=Object.entries(P.r).filter(([c])=>!on||ok.has(c));
+const o={e:{},d:{},R:Object.fromEntries(R),n:R.length,gross:0,ded:0,net:0};R.forEach(([,r])=>{['e','d'].forEach(g=>P[g].forEach((name,i)=>o[g][name]=(o[g][name]||0)+r[g][i]));o.gross+=sum(r.e);o.ded+=sum(r.d);o.net+=r.net});return o}
+const items=(A,B,g,ka,kb)=>{const names=[...new Set([...Object.keys(A[g]),...Object.keys(B[g])])].filter(n=>A[g][n]||B[g][n]);return tbl(['شرح',mlabel(kb),mlabel(ka),'تفاوت','درصد'],names.map(n=>{const a=A[g][n]||0,b=B[g][n]||0;return tr([esc(n),fa(b),fa(a),fa(a-b),pct(a,b)])}).join(''))};
+function compare(){const keys=Object.keys(D.full||{}).sort().reverse(),opt=keys.map(k=>`<option value="${k}">${mlabel(k)}</option>`).join('');
+['ca','cb'].forEach((id,i)=>{const el=$(id),old=el.value;el.innerHTML=opt;el.value=keys.includes(old)?old:keys[i]||keys[0]});
+const ka=$('ca').value,kb=$('cb').value;
+if(!ka||ka==kb){$('cn').hidden=false;$('cn').textContent='برای مقایسه حداقل دو ماه لازم است. فایل حقوق ماه دیگر را با ماه و سال خودش بارگذاری کنید.';['ck','ce','cd','cs','cl','cp'].forEach(i=>$(i).innerHTML='');return}
+$('cn').hidden=true;const A=totals(ka),B=totals(kb);
+$('ck').innerHTML=[['جمع پرداختی‌ها','gross','green'],['جمع کسورات','ded','red'],['خالص پرداختی','net','gold'],['تعداد فیش','n','blue']].map(([t,f,c])=>`<div class="card kpi" style="--c:var(--${c})">${t}<b style="font-size:1.2rem">${fa(A[f])}</b>${pct(A[f],B[f])}</div>`).join('');
+$('ce').innerHTML=items(A,B,'e',ka,kb);$('cd').innerHTML=items(A,B,'d',ka,kb);
+const codes=[...new Set([...Object.keys(A.R),...Object.keys(B.R)])],nm=c=>(A.R[c]||B.R[c]).n,old=$('cp').value;
+$('cp').innerHTML=codes.map(c=>`<option value="${esc(c)}">${esc(nm(c))} (${esc(c)})</option>`).join('');if(codes.includes(old))$('cp').value=old;
+one();
+$('cl').innerHTML=tbl(['کد','نام',mlabel(kb),mlabel(ka),'تفاوت','وضعیت'],codes.map(c=>{const a=A.R[c],b=B.R[c];return tr([esc(c),esc(nm(c)),b?fa(b.net):'—',a?fa(a.net):'—',a&&b?fa(a.net-b.net):'—',a&&b?pct(a.net,b.net):a?'ورود به فهرست':'خروج از فهرست'])}).join(''))}
+function one(){const ka=$('ca').value,kb=$('cb').value,c=$('cp').value;if(!c){$('cs').innerHTML='';return}
+const get1=k=>{const P=D.full[k],r=P.r[c],o={e:{},d:{},net:r?r.net:0};if(r)['e','d'].forEach(g=>P[g].forEach((n,i)=>o[g][n]=r[g][i]));return o},A=get1(ka),B=get1(kb);
+$('cs').innerHTML=`<h2>پرداختی‌ها</h2>${items(A,B,'e',ka,kb)}<h2>کسورات</h2>${items(A,B,'d',ka,kb)}<p>خالص: ${fa(B.net)} ← ${fa(A.net)} ${pct(A.net,B.net)}</p>`}
+function yearly(){const keys=Object.keys(D.full||{}).sort(),M=keys.map(k=>[k,totals(k)]),Y={};M.forEach(([k,t])=>{const y=k.slice(0,4),o=Y[y]=Y[y]||{m:0,n:0,gross:0,ded:0,net:0};o.m++;['n','gross','ded','net'].forEach(f=>o[f]+=t[f])});
+const none2='<p>هنوز فایل حقوقی بارگذاری نشده است.</p>';
+$('yt').innerHTML=keys.length?tbl(['سال','تعداد ماه','جمع پرداختی','جمع کسورات','جمع خالص','میانگین خالص هر فیش','رشد'],Object.keys(Y).sort().map(y=>{const o=Y[y],p=Y[y-1];return tr([dg(y),fa(o.m),fa(o.gross),fa(o.ded),fa(o.net),fa(o.net/(o.n||1)),p?pct(o.net/o.n,p.net/p.n):'—'])}).join('')):none2;
+$('yr').innerHTML=keys.length?tbl(['ماه','فیش','خالص','میانگین خالص','رشد میانگین'],M.map(([k,t],i)=>{const p=M[i-1]?.[1],av=t.net/(t.n||1);return tr([mlabel(k),fa(t.n),fa(t.net),fa(av),p?pct(av,p.net/p.n):'—'])}).join('')):none2}
+const W={1400:[885165,6e6,4.5e6,14e5,0],1401:[1393250,85e5,65e5,21e5,0],1402:[1769428,11e6,9e6,21e5,0],1403:[2388728,14e6,9e6,21e5,0],1404:[3463656,22e6,9e6,282e4,5e6],1405:[5541850,22e6,30e6,5e6,5e6]};
+const G4=[3463656,3469973,3476291,3482608,3491031,3499454,3507877,3518406,3528934,3541569,3554203,3566838,3583684,3600530,3617376,3638433,3659491,3684760,3710029,3741615],G5=[5541850,5551010,5560170,5569330,5581543,5593757,5605970,5621237,5636503,5654823,5673144,5691464,5715890,5740317,5764744,5795277,5825810,5862450,5899090,5944891],S5=[166667,166867,167067,167267,167467,167667,167867,168067,168267,168467,168667,169067,169467,169867,170267,170667,171067,171467,171867,172267];
+function laws(){$('w1').innerHTML=tbl(['سال','مزد روزانه','مزد ۳۰ روز','رشد مزد','بن','مسکن','پایه سنوات ماهانه','حق تأهل'],Object.entries(W).map(([y,w])=>tr([dg(y),fa(w[0]),fa(w[0]*30),W[y-1]?pct(w[0],W[y-1][0]):'—',fa(w[1]),fa(w[2]),fa(w[3]),w[4]?fa(w[4]):'—'])).join(''));
+$('w2').innerHTML=tbl(['گروه','مزد ۱۴۰۴','مزد ۱۴۰۵','رشد','مزد ۳۰ روز ۱۴۰۵','پایه سنوات روزانه ۱۴۰۵'],G5.map((v,i)=>tr([fa(i+1),fa(G4[i]),fa(v),pct(v,G4[i]),fa(v*30),fa(S5[i])])).join(''));
+const k=Object.keys(D.full||{}).sort().at(-1),w=k&&W[k.slice(0,4)];let h='<h2>کنترل فیش‌ها با حداقل مزد</h2>';
+if(!w)h+='<p>فایل حقوق را بارگذاری کنید تا حقوق پایه‌ی هر نفر کنترل شود.</p>';else{const P=D.full[k],i=P.e.indexOf('حقوق پایه'),low=Object.entries(P.r).filter(([,r])=>r.days&&r.e[i]/r.days<w[0]-100);
+h+=`<p>${mlabel(k)}: ${low.length?fa(low.length)+' نفر حقوق پایه‌ی روزانه کمتر از حداقل دارند.':'حقوق پایه‌ی همه حداقل برابر حداقل مزد است.'}</p>`+(low.length?`<div class="scroll">${tbl(['کد','نام','پایه‌ی روزانه'],low.map(([c,r])=>tr([esc(c),esc(r.n),fa(r.e[i]/r.days)])).join(''))}</div>`:'')}$('w3').innerHTML=h}
+$('ca').onchange=$('cb').onchange=compare;$('cp').onchange=one;
+const V={compare:'مقایسه‌ی ماه‌ها',yearly:'مقایسه‌ی سالانه',laws:'مزد قانونی',hires:'استخدام‌ها',leavers:'ترک کار',mismatch:'مغایرت با حقوق',dash:'داشبورد',employees:'لیست کارکنان',calendar:'تقویم تولد',payroll:'حقوق ماهانه',data:'داده‌ها'};
+function route(){const v=V[location.hash.slice(1)]?location.hash.slice(1):'dash';document.querySelectorAll('section[data-v]').forEach(x=>x.hidden=x.dataset.v!=v);document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.hash=='#'+v));$('vt').textContent=V[v];$('filters').hidden=v=='data'||v=='laws';if(v=='calendar')focusNow()}
+addEventListener('hashchange',route);
+$('ms').oninput=()=>{const q=$('ms').value.trim();document.querySelectorAll('nav a').forEach(a=>a.hidden=!a.textContent.includes(q));if(q)document.querySelectorAll('nav details').forEach(d=>d.open=true)};
+let BR={co:'شرکت باران تجارت پوریا',team:'تیم منابع انسانی',des:'',logo:''};
+try{Object.assign(BR,JSON.parse(localStorage.getItem('hr-brand')));Object.assign(W,JSON.parse(localStorage.getItem('hr-wage')))}catch(e){}
+function brand(){$('bco').textContent=BR.co;$('bteam').textContent=BR.team;$('bdes').textContent=BR.des?'طراح: '+BR.des:'';$('blogo').hidden=!BR.logo;if(BR.logo)$('blogo').src=BR.logo}
+const keepBrand=()=>{try{localStorage.setItem('hr-brand',JSON.stringify(BR))}catch(e){say('ذخیره در این مرورگر ممکن نشد.')}brand()};
+['co','team','des'].forEach(k=>{$('f_'+k).value=BR[k];$('f_'+k).oninput=()=>{BR[k]=$('f_'+k).value;keepBrand()}});
+$('f_logo').onchange=e=>{const f=e.target.files[0];if(!f)return;const im=new Image(),u=URL.createObjectURL(f);im.onload=()=>{const k=Math.min(1,200/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);BR.logo=c.toDataURL();URL.revokeObjectURL(u);keepBrand()};im.onerror=()=>say('این تصویر خوانده نشد. فایل PNG یا JPG انتخاب کنید.');im.src=u};
+$('wadd').onclick=()=>{const y=Number(latin($('wy').value)),v=[0,1,2,3,4].map(i=>Number(latin($('w_'+i).value).replace(/[,٬]/g,'')));if(!(y>=1380&&y<1500&&v[0]>0&&v.every(x=>x>=0))){$('wm').textContent='سال و مزد روزانه را درست وارد کنید.';return}W[y]=v;let o={};try{o=JSON.parse(localStorage.getItem('hr-wage'))||{};o[y]=v;localStorage.setItem('hr-wage',JSON.stringify(o));$('wm').textContent='ذخیره شد.'}catch(e){$('wm').textContent='فقط تا بستن صفحه می‌ماند.'}laws()};
+function tick(){const d=new Date(),f=(c,o)=>new Intl.DateTimeFormat('fa-IR-u-ca-'+c,o).format(d),o={year:'numeric',month:'long',day:'numeric'};$('ck1').textContent=d.toLocaleTimeString('fa-IR');$('ck2').textContent=f('persian',{weekday:'long',...o})+' | '+f('gregory',o)}
+tick();setInterval(tick,1000);brand();
+render();route();
+</script>
+</body>
+</html>
